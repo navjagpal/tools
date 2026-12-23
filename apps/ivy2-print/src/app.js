@@ -10,6 +10,8 @@ import { drawFramedImage, preparePrintJpeg } from './image.js';
 const $ = (id) => document.getElementById(id);
 
 const els = {
+  connectionChip: $('connectionChip'),
+  connectionChipText: $('connectionChipText'),
   statusDot: $('statusDot'),
   contextBadge: $('contextBadge'),
   reconnectBtn: $('reconnectBtn'),
@@ -19,11 +21,13 @@ const els = {
   unsupportedReason: $('unsupportedReason'),
 
   fileInput: $('fileInput'),
+  chooseBtnText: $('chooseBtnText'),
   rotateBtn: $('rotateBtn'),
   resetCropBtn: $('resetCropBtn'),
   dropZone: $('dropZone'),
   previewCanvas: $('previewCanvas'),
   emptyState: $('emptyState'),
+  stageCaption: $('stageCaption'),
 
   fitModeGroup: $('fitModeGroup'),
   borderColor: $('borderColor'),
@@ -32,6 +36,7 @@ const els = {
   qualitySlider: $('qualitySlider'),
   qualityValue: $('qualityValue'),
 
+  fxMaster: $('fxMaster'),
   fxTone: $('fxTone'),
   fxSharpen: $('fxSharpen'),
   fxDither: $('fxDither'),
@@ -42,7 +47,10 @@ const els = {
   printProgressPct: $('printProgressPct'),
   printProgressBar: $('printProgressBar'),
   printBtn: $('printBtn'),
+  printBtnText: $('printBtnText'),
 
+  ivyLedBar: $('ivyLedBar'),
+  batteryFill: $('batteryFill'),
   refreshStatusBtn: $('refreshStatusBtn'),
   rebootBtn: $('rebootBtn'),
   statBattery: $('statBattery'),
@@ -51,8 +59,7 @@ const els = {
   statPaper: $('statPaper'),
   statFirmware: $('statFirmware'),
   statPrints: $('statPrints'),
-  autoPowerOff: $('autoPowerOff'),
-  saveSettingBtn: $('saveSettingBtn'),
+  sleepGroup: $('sleepGroup'),
 
   useCanonUuid: $('useCanonUuid'),
   useSppUuid: $('useSppUuid'),
@@ -118,7 +125,7 @@ function syncKeepAlive() {
       const status = await client.getStatus();
       renderStatus(status);
     } catch {
-      // Disconnect handler will update UI if link dropped
+      // Disconnect handler updates UI if dropped
     }
   }, 18000);
 }
@@ -144,13 +151,13 @@ function checkEnvironment() {
 
   if (secure && serial) {
     els.contextBadge.textContent = 'Web Serial Ready';
-    els.contextBadge.className = 'pill ok';
+    els.contextBadge.className = 'diag-hint ok';
     checkSavedPorts();
     return;
   }
 
-  els.contextBadge.textContent = 'Web Serial Unavailable';
-  els.contextBadge.className = 'pill warn';
+  els.contextBadge.textContent = 'Unavailable';
+  els.contextBadge.className = 'diag-hint warn';
   els.connectBtn.disabled = true;
   els.unsupportedBanner.classList.remove('hidden');
 
@@ -164,16 +171,33 @@ function checkEnvironment() {
   }
 }
 
+function updateLedBar() {
+  els.ivyLedBar.className = 'ivy-led';
+  if (state.printing) {
+    els.ivyLedBar.classList.add('printing');
+  } else if (state.connected) {
+    els.ivyLedBar.classList.add('ready');
+  }
+}
+
+function setSleepButtonsEnabled(enabled) {
+  els.sleepGroup.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.disabled = !enabled;
+  });
+}
+
 function setConnectedUI(connected) {
   state.connected = connected;
   els.statusDot.classList.toggle('connected', connected);
+  els.connectionChip.classList.toggle('connected', connected);
+  els.connectionChipText.textContent = connected ? 'Connected' : 'Not connected';
   els.connectBtn.classList.toggle('hidden', connected);
   els.disconnectBtn.classList.toggle('hidden', !connected);
   els.reconnectBtn.classList.toggle('hidden', connected || !state.savedPort);
   els.refreshStatusBtn.disabled = !connected;
   els.rebootBtn.disabled = !connected;
-  els.autoPowerOff.disabled = !connected;
-  els.saveSettingBtn.disabled = !connected;
+  setSleepButtonsEnabled(connected);
+  updateLedBar();
   updatePrintButtonState();
 
   if (connected) {
@@ -181,64 +205,76 @@ function setConnectedUI(connected) {
   } else {
     stopKeepAlive();
     els.statBattery.textContent = '—';
-    els.statBattery.className = 'stat-value';
-    els.statQueue.textContent = 'Disconnected';
-    els.statQueue.className = 'stat-value';
+    els.batteryFill.style.width = '0%';
+    els.batteryFill.className = 'battery-fill';
+    els.statQueue.textContent = 'Not connected';
+    els.statQueue.className = 'device-state';
     els.statCover.textContent = '—';
-    els.statCover.className = 'stat-value';
+    els.statCover.className = 'mini-val';
     els.statPaper.textContent = '—';
-    els.statPaper.className = 'stat-value';
+    els.statPaper.className = 'mini-val';
     els.statFirmware.textContent = '—';
     els.statPrints.textContent = '—';
+    els.sleepGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
   }
 }
 
 function updatePrintButtonState() {
   els.printBtn.disabled = !state.connected || !state.img || state.printing;
+  if (state.printing) {
+    els.printBtnText.textContent = 'Printing...';
+  } else if (!state.connected) {
+    els.printBtnText.textContent = 'Connect IVY 2 to Print';
+  } else if (!state.img) {
+    els.printBtnText.textContent = 'Choose a Photo to Print';
+  } else {
+    els.printBtnText.textContent = 'Print Sticker';
+  }
 }
 
 function renderStatus(status) {
-  const chargeTxt = status.isCharging ? ' ⚡ Charging' : '';
-  els.statBattery.textContent = `${status.batteryLevel}%${chargeTxt}`;
-  els.statBattery.className =
-    'stat-value ' + (status.batteryLevel < 30 ? 'err' : status.batteryLevel < 50 ? 'warn' : 'ok');
+  const pct = Math.max(0, Math.min(100, status.batteryLevel));
+  els.batteryFill.style.width = `${pct}%`;
+  els.batteryFill.className =
+    'battery-fill' + (pct < 30 ? ' err' : pct < 50 ? ' warn' : '');
+  els.statBattery.textContent = `${pct}%${status.isCharging ? ' ⚡' : ''}`;
 
   const qText = status.errorCode
     ? describeErrorCode(status.errorCode)
     : describeQueueStatus(status.queueStatus);
   els.statQueue.textContent = qText;
   els.statQueue.className =
-    'stat-value ' + (status.errorCode || status.queueStatus === 16 ? 'err' : 'ok');
+    'device-state ' + (status.errorCode || status.queueStatus === 16 ? 'err' : 'ok');
 
   els.statCover.textContent = status.isCoverOpen ? 'Open' : 'Closed';
-  els.statCover.className = 'stat-value ' + (status.isCoverOpen ? 'err' : 'ok');
+  els.statCover.className = 'mini-val ' + (status.isCoverOpen ? 'err' : 'ok');
 
-  let paperText = 'Loaded';
+  let paperText = 'Ready';
   let paperClass = 'ok';
   if (status.isNoPaper) {
     paperText = 'Empty';
     paperClass = 'err';
   } else if (status.isWrongSmartSheet) {
-    paperText = 'Wrong Smart Sheet';
+    paperText = 'Wrong Sheet';
     paperClass = 'err';
   } else if (status.isWrongPaper) {
-    paperText = 'Wrong Paper Type';
+    paperText = 'Check Paper';
     paperClass = 'warn';
   } else if (status.isScanningSmartSheet) {
-    paperText = 'Scanning Smart Sheet';
+    paperText = 'Calibrating';
     paperClass = 'warn';
   }
   els.statPaper.textContent = paperText;
-  els.statPaper.className = 'stat-value ' + paperClass;
+  els.statPaper.className = 'mini-val ' + paperClass;
 }
 
 function renderSettings(settings) {
-  els.statFirmware.textContent = `${settings.firmwareVersion} (TMD ${settings.tmdVersion})`;
+  els.statFirmware.textContent = `${settings.firmwareVersion}`;
   els.statPrints.textContent = String(settings.photosPrinted);
   const val = String(settings.autoPowerOff);
-  if ([...els.autoPowerOff.options].some((o) => o.value === val)) {
-    els.autoPowerOff.value = val;
-  }
+  els.sleepGroup.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.min === val);
+  });
 }
 
 async function refreshPrinterInfo() {
@@ -282,7 +318,7 @@ els.connectBtn.addEventListener('click', async () => {
     setConnectedUI(false);
   } finally {
     els.connectBtn.disabled = false;
-    els.connectBtn.textContent = 'Connect Printer';
+    els.connectBtn.textContent = 'Connect IVY 2';
   }
 });
 
@@ -312,17 +348,19 @@ els.disconnectBtn.addEventListener('click', async () => {
 els.keepAlive.addEventListener('change', () => syncKeepAlive());
 els.refreshStatusBtn.addEventListener('click', () => refreshPrinterInfo());
 
-els.saveSettingBtn.addEventListener('click', async () => {
-  const minutes = Number(els.autoPowerOff.value);
-  els.saveSettingBtn.disabled = true;
+els.sleepGroup.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.seg-btn');
+  if (!btn || btn.disabled || !state.connected) return;
+  const minutes = Number(btn.dataset.min);
+  setSleepButtonsEnabled(false);
   try {
     const updated = await client.setAutoPowerOff(minutes);
     renderSettings(updated);
-    appendLog('ok', `Auto power-off set to ${updated.autoPowerOff} min.`);
+    appendLog('ok', `Auto sleep set to ${updated.autoPowerOff} min.`);
   } catch (err) {
-    appendLog('error', `Failed to save setting: ${err.message}`);
+    appendLog('error', `Failed to save auto sleep: ${err.message}`);
   } finally {
-    els.saveSettingBtn.disabled = !state.connected;
+    setSleepButtonsEnabled(state.connected);
   }
 });
 
@@ -337,6 +375,21 @@ els.rebootBtn.addEventListener('click', async () => {
     appendLog('error', `Reboot failed: ${err.message}`);
   }
 });
+
+// Master Canon Color Tuning switch <-> individual checkboxes
+els.fxMaster.addEventListener('change', () => {
+  const on = els.fxMaster.checked;
+  els.fxTone.checked = on;
+  els.fxSharpen.checked = on;
+  els.fxDither.checked = on;
+});
+
+function syncMasterSwitch() {
+  els.fxMaster.checked = els.fxTone.checked || els.fxSharpen.checked || els.fxDither.checked;
+}
+els.fxTone.addEventListener('change', syncMasterSwitch);
+els.fxSharpen.addEventListener('change', syncMasterSwitch);
+els.fxDither.addEventListener('change', syncMasterSwitch);
 
 // Photo framing & preview
 function renderPreview() {
@@ -368,11 +421,13 @@ function loadImageFile(file) {
     els.rotateBtn.disabled = false;
     els.resetCropBtn.disabled = false;
     els.downloadJpegBtn.disabled = false;
+    els.chooseBtnText.textContent = 'Change Photo';
     els.emptyState.classList.add('hidden');
     els.dropZone.classList.add('has-image');
+    els.stageCaption.classList.add('visible');
     updatePrintButtonState();
     renderPreview();
-    appendLog('info', `Loaded image "${state.fileName}" (${img.naturalWidth}×${img.naturalHeight}).`);
+    appendLog('info', `Loaded "${state.fileName}" (${img.naturalWidth}×${img.naturalHeight}).`);
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
@@ -383,6 +438,20 @@ function loadImageFile(file) {
 
 els.fileInput.addEventListener('change', (e) => {
   if (e.target.files?.[0]) loadImageFile(e.target.files[0]);
+});
+
+// Click empty stage to pick a photo
+els.dropZone.addEventListener('click', () => {
+  if (!state.img) {
+    els.fileInput.click();
+  }
+});
+
+els.dropZone.addEventListener('keydown', (e) => {
+  if (!state.img && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    els.fileInput.click();
+  }
 });
 
 els.dropZone.addEventListener('dragover', (e) => {
@@ -446,8 +515,15 @@ els.fitModeGroup.addEventListener('click', (e) => {
   renderPreview();
 });
 
+function setActiveSwatch(colorHex) {
+  document.querySelectorAll('.swatch').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.color.toLowerCase() === colorHex.toLowerCase());
+  });
+}
+
 els.borderColor.addEventListener('input', (e) => {
   state.background = e.target.value;
+  setActiveSwatch(state.background);
   renderPreview();
 });
 
@@ -455,6 +531,14 @@ document.querySelectorAll('.swatch').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.background = btn.dataset.color;
     els.borderColor.value = btn.dataset.color;
+    setActiveSwatch(state.background);
+    // Switch to Fit + Border automatically if user clicks a border swatch while unzoomed
+    if (state.fitMode === 'cover' && state.img) {
+      state.fitMode = 'contain';
+      els.fitModeGroup.querySelectorAll('.seg-btn').forEach((b) =>
+        b.classList.toggle('active', b.dataset.fit === 'contain')
+      );
+    }
     renderPreview();
   });
 });
@@ -508,8 +592,7 @@ els.downloadJpegBtn.addEventListener('click', async () => {
   try {
     const t0 = performance.now();
     const { blob, bytes } = await preparePrintJpeg(state.img, getImagePipelineOptions());
-    const elapsed = Math.round(performance.now() - t0);
-    appendLog('info', `Prepared print JPEG (${(bytes.length / 1024).toFixed(1)} KB) in ${elapsed}ms.`);
+    appendLog('info', `Prepared print JPEG (${(bytes.length / 1024).toFixed(1)} KB) in ${Math.round(performance.now() - t0)}ms.`);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -534,8 +617,9 @@ els.printBtn.addEventListener('click', async () => {
   if (!state.connected || !state.img || state.printing) return;
 
   state.printing = true;
+  updateLedBar();
   updatePrintButtonState();
-  setProgress(true, 'Processing image (640×1616 + effects)...', 0);
+  setProgress(true, 'Preparing photo...', 0);
 
   try {
     const t0 = performance.now();
@@ -547,8 +631,14 @@ els.printBtn.addEventListener('click', async () => {
 
     await client.printJpeg(bytes, {
       waitForCompletion: true,
-      onProgress: ({ message, percent }) => {
-        setProgress(true, message, percent ?? 0);
+      onProgress: ({ phase, message, percent }) => {
+        const friendly =
+          phase === 'done'
+            ? 'Sticker printed!'
+            : phase === 'uploading'
+              ? 'Sending to your IVY 2...'
+              : message;
+        setProgress(true, friendly, percent ?? 0);
       },
     });
 
@@ -558,6 +648,7 @@ els.printBtn.addEventListener('click', async () => {
     setProgress(true, `Error: ${err.message}`, 0);
   } finally {
     state.printing = false;
+    updateLedBar();
     updatePrintButtonState();
   }
 });
@@ -577,5 +668,6 @@ els.copyLogBtn.addEventListener('click', async () => {
 });
 
 checkEnvironment();
+updatePrintButtonState();
 renderPreview();
-appendLog('info', 'Ready. Pair your Canon IVY 2 in Bluetooth settings, then click Connect Printer.');
+appendLog('info', 'Ready. Pair your Canon IVY 2 in Bluetooth settings, then click Connect IVY 2.');

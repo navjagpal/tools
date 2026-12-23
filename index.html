@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f1115" />
-    <title>Tools — navjagpal</title>
+    <meta name="theme-color" content="#f5f3ef" />
+    <title>Tools — Nav Jagpal</title>
     <link rel="stylesheet" href="./assets/catalog.css" />
   </head>
   <body>
     <main class="container">
       <header class="hero">
         <div class="hero-top">
-          <h1>navjagpal / tools</h1>
+          <h1>Tools</h1>
           <a
             class="gh-link"
             href="https://github.com/navjagpal/tools"
@@ -22,9 +22,9 @@
           </a>
         </div>
         <p class="lead">
-          Small, self-contained browser utilities, Chrome extensions, and Isolated Web Apps —
-          built to make hardware and everyday tasks work directly in Chrome (especially on
-          Chromebooks) without installing native desktop or mobile software.
+          Small, zero-driver browser apps, Chrome extensions, and Isolated Web Apps that let you
+          use hardware directly from Chrome and ChromeOS — no Windows software or phone apps
+          required.
         </p>
       </header>
 
@@ -33,22 +33,22 @@
         <div class="grid">
           <article class="tool-card">
             <div class="card-top">
-              <div class="tool-icon" aria-hidden="true">🖨️</div>
+              <div class="tool-icon" aria-hidden="true">
+                <img src="./apps/ivy2-print/icon.svg" alt="" width="40" height="40" />
+              </div>
               <div class="badges">
-                <span class="badge badge-api">Web Serial</span>
-                <span class="badge">Bluetooth RFCOMM</span>
-                <span class="badge">PWA</span>
+                <span class="badge badge-live">Live App</span>
+                <span class="badge">Bluetooth</span>
               </div>
             </div>
             <h3>Canon IVY 2 Print</h3>
             <p class="desc">
-              Print 2" × 3" ZINK sticker photos directly to a Canon IVY 2 / Zoemini 2 mini photo
-              printer from Chrome on ChromeOS, Windows, macOS, or Linux — no phone app or drivers.
-              Includes framing, zoom/pan, Canon-style tone/sharpen/dither processing, live battery
-              &amp; paper status, and auto power-off settings.
+              Print 2" × 3" peel-and-stick photos directly to a Canon IVY 2 / Zoemini 2 mini photo
+              printer from Chrome on Chromebook, macOS, Windows, or Linux. Crop, frame, tune
+              colors, and check battery &amp; paper status right in the browser.
             </p>
             <div class="card-actions">
-              <a class="btn btn-primary" href="./apps/ivy2-print/">Launch App</a>
+              <a class="btn btn-primary" href="./apps/ivy2-print/">Open Studio</a>
               <a
                 class="btn btn-ghost"
                 href="https://github.com/navjagpal/tools/tree/main/apps/ivy2-print"
@@ -67,17 +67,16 @@
         <div class="grid">
           <article class="tool-card muted-card">
             <div class="card-top">
-              <div class="tool-icon" aria-hidden="true">📦</div>
+              <div class="tool-icon-fallback" aria-hidden="true">📦</div>
               <div class="badges">
-                <span class="badge">MV3 Extensions</span>
-                <span class="badge">IWAs</span>
+                <span class="badge">MV3</span>
+                <span class="badge">IWA</span>
               </div>
             </div>
-            <h3>Coming Soon</h3>
+            <h3>Packaged Tools</h3>
             <p class="desc">
-              Packaged Chrome extensions (<code>extensions/</code>) and Isolated Web Apps
-              (<code>iwas/</code>) will appear here with direct <code>.zip</code> /
-              <code>.swbn</code> release downloads as they are promoted from local experiments.
+              Chrome extensions and Isolated Web Apps with downloadable <code>.zip</code> and
+              <code>.swbn</code> bundles will appear here as they are published.
             </p>
             <div class="card-actions">
               <a
@@ -86,7 +85,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View Releases
+                Releases
               </a>
             </div>
           </article>
@@ -98,18 +97,16 @@
         <div class="grid">
           <article class="tool-card">
             <div class="card-top">
-              <div class="tool-icon" aria-hidden="true">🕸️</div>
+              <div class="tool-icon-fallback" aria-hidden="true">🕸️</div>
               <div class="badges">
-                <span class="badge">ChromeOS MV3</span>
-                <span class="badge">Go WASM</span>
-                <span class="badge">Standalone Repo</span>
+                <span class="badge">ChromeOS Extension</span>
+                <span class="badge">Standalone</span>
               </div>
             </div>
             <h3>Meshbook</h3>
             <p class="desc">
-              Unofficial Manifest V3 ChromeOS extension connecting Chromebooks to Tailscale /
-              Headscale tailnets via <code>chrome.vpnProvider</code> + Go WebAssembly — no Android
-              app or Linux container required.
+              Connect a Chromebook to a Tailscale or Headscale tailnet natively using ChromeOS's
+              VPN provider API and WebAssembly — no Android app or Linux container needed.
             </p>
             <div class="card-actions">
               <a
@@ -134,9 +131,7 @@
       </section>
 
       <footer class="footer">
-        <p>
-          All web apps run 100% client-side in your browser — no backend, no telemetry, no accounts.
-        </p>
+        <p>100% client-side in your browser — no backend, no accounts, no tracking.</p>
       </footer>
     </main>
   </body>
