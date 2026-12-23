@@ -67,8 +67,8 @@ jobs:
       - name: Package tool archive
         run: |
           mkdir -p dist
-          ARCHIVE="dist/${{ steps.meta.outputs.tool }}-${{ steps.meta.outputs.version }}.zip"
-          (cd "${{ steps.meta.outputs.dir }}" && zip -r "../../../${ARCHIVE}" . -x "tests/*" "node_modules/*" "build/*" "dist/*" ".iwa-keys/*" ".DS_Store")
+          ARCHIVE="${GITHUB_WORKSPACE}/dist/${{ steps.meta.outputs.tool }}-${{ steps.meta.outputs.version }}.zip"
+          (cd "${{ steps.meta.outputs.dir }}" && zip -r "${ARCHIVE}" . -x "tests/*" "node_modules/*" "build/*" "dist/*" ".iwa-keys/*" ".DS_Store")
           ls -lh "${ARCHIVE}"
 
       - name: Create GitHub Release
