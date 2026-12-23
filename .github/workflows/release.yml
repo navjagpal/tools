@@ -26,24 +26,49 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
           if [ -d "extensions/${TOOL}" ]; then
-            echo "kind=extensions" >> "$GITHUB_OUTPUT"
-            echo "dir=extensions/${TOOL}" >> "$GITHUB_OUTPUT"
+            KIND="extensions"
+            DIR="extensions/${TOOL}"
           elif [ -d "iwas/${TOOL}" ]; then
-            echo "kind=iwas" >> "$GITHUB_OUTPUT"
-            echo "dir=iwas/${TOOL}" >> "$GITHUB_OUTPUT"
+            KIND="iwas"
+            DIR="iwas/${TOOL}"
           elif [ -d "apps/${TOOL}" ]; then
-            echo "kind=apps" >> "$GITHUB_OUTPUT"
-            echo "dir=apps/${TOOL}" >> "$GITHUB_OUTPUT"
+            KIND="apps"
+            DIR="apps/${TOOL}"
           else
             echo "::error::Could not find tool '${TOOL}' under apps/, extensions/, or iwas/"
             exit 1
           fi
 
+          echo "kind=${KIND}" >> "$GITHUB_OUTPUT"
+          echo "dir=${DIR}" >> "$GITHUB_OUTPUT"
+          if [ -f "${DIR}/package.json" ]; then
+            echo "has_pkg=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pkg=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.meta.outputs.has_pkg == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build, test, and package Node tool
+        if: steps.meta.outputs.has_pkg == 'true'
+        env:
+          IWA_SIGNING_KEY_PEM: ${{ secrets.IWA_SIGNING_KEY_PEM }}
+        run: |
+          cd "${{ steps.meta.outputs.dir }}"
+          npm ci
+          npm run typecheck --if-present
+          npm test
+          npm run package --if-present
+
       - name: Package tool archive
         run: |
           mkdir -p dist
           ARCHIVE="dist/${{ steps.meta.outputs.tool }}-${{ steps.meta.outputs.version }}.zip"
-          (cd "${{ steps.meta.outputs.dir }}" && zip -r "../../../${ARCHIVE}" . -x "tests/*" ".DS_Store")
+          (cd "${{ steps.meta.outputs.dir }}" && zip -r "../../../${ARCHIVE}" . -x "tests/*" "node_modules/*" "build/*" "dist/*" ".iwa-keys/*" ".DS_Store")
           ls -lh "${ARCHIVE}"
 
       - name: Create GitHub Release

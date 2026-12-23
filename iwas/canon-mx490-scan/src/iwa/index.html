@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Canon MX490 Wireless Scan</title>
+    <link rel="manifest" href="/.well-known/manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1>Canon MX490 Wireless Scan</h1>
+        <span id="wasm-pill" class="pill">WASM ...</span>
+      </div>
+      <div class="conn-bar">
+        <input id="scanner-ip" type="text" placeholder="192.168.1.100" aria-label="Scanner IP address" />
+        <button id="btn-discover" class="btn">Discover LAN</button>
+        <button id="btn-status" class="btn btn-primary">Connect</button>
+        <label class="toggle">
+          <input id="demo-toggle" type="checkbox" />
+          <span>Demo Mode</span>
+        </label>
+      </div>
+    </header>
+
+    <div id="status-banner" class="banner banner-info">Initializing mx490-scan.wasm...</div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-scan">Wireless Scan</button>
+      <button class="tab-btn" data-tab="tab-device">Device &amp; Ink</button>
+      <button class="tab-btn" data-tab="tab-probe">Probe &amp; Log</button>
+    </nav>
+
+    <main class="container">
+      <!-- Tab 1: Wireless Scan -->
+      <section id="tab-scan" class="tab-panel active">
+        <div class="grid-2">
+          <div class="card stack">
+            <h2>Scanner Settings (BJNP Port 8612)</h2>
+            <div class="grid-2-tight">
+              <label class="field">
+                <span>Source</span>
+                <select id="scan-source">
+                  <option value="flatbed">Flatbed Glass</option>
+                  <option value="adf">ADF Document Feeder</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Resolution</span>
+                <select id="scan-dpi">
+                  <option value="75">75 DPI (Fast Preview)</option>
+                  <option value="150" selected>150 DPI (Documents)</option>
+                  <option value="300">300 DPI (Standard)</option>
+                  <option value="600">600 DPI (Photo)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Color Mode</span>
+                <select id="scan-color">
+                  <option value="color">24-bit Color</option>
+                  <option value="grayscale">8-bit Grayscale</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Page Area</span>
+                <select id="scan-paper">
+                  <option value="letter">US Letter (8.5×11")</option>
+                  <option value="a4">A4 (210×297 mm)</option>
+                  <option value="photo4x6">4×6" Photo</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>WASM Brightness (-50 to +50)</span>
+              <input id="scan-brightness" type="range" min="-50" max="50" value="0" />
+            </label>
+            <label class="field">
+              <span>WASM Contrast (-50 to +50)</span>
+              <input id="scan-contrast" type="range" min="-50" max="50" value="0" />
+            </label>
+
+            <div class="actions">
+              <button id="btn-scan-now" class="btn btn-primary">Start Wireless Scan</button>
+              <button id="btn-download-png" class="btn" disabled>Save PNG</button>
+              <button id="btn-download-bmp" class="btn" disabled>Save BMP</button>
+            </div>
+            <progress id="scan-progress" value="0" max="100"></progress>
+            <div id="scan-status" class="muted">Ready</div>
+
+            <div class="tray-header">
+              <strong>Scanned Pages</strong>
+              <button id="btn-clear-tray" class="btn btn-sm" disabled>Clear</button>
+            </div>
+            <div id="scan-tray" class="tray"></div>
+          </div>
+
+          <div class="card stack">
+            <h2>Scan Preview</h2>
+            <span id="scan-meta" class="muted">No scan captured yet</span>
+            <div class="canvas-wrap">
+              <canvas id="scan-preview"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Device & Ink -->
+      <section id="tab-device" class="tab-panel">
+        <div class="grid-2">
+          <div class="card stack">
+            <h2>Device Info</h2>
+            <div id="device-summary" class="stack">
+              <p class="muted">Click <strong>Discover LAN</strong> or enter your MX490 IP address and click <strong>Connect</strong>.</p>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <h2>Ink Cartridges (PG-245 / CL-246)</h2>
+            <div id="ink-levels" class="stack">
+              <p class="muted">Connect to read live ink levels via BJNP status query.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <h2>Discovered LAN Scanners</h2>
+          <div id="discovered-list" class="stack">
+            <p class="muted">No discovery run yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Probe & Log -->
+      <section id="tab-probe" class="tab-panel">
+        <div class="card stack">
+          <div class="row-between">
+            <h2>BJNP Endpoint Probe</h2>
+            <button id="btn-probe" class="btn btn-primary">Run Live Probe</button>
+          </div>
+          <div id="probe-results" class="stack">
+            <p class="muted">Tests UDP 8611 (Discover/ID/Status), UDP 8612 (Scanner Discover), and session-gated TCP 8612 handshake.</p>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div class="row-between">
+            <h2>Live BJNP / WASM Packet Log</h2>
+            <button id="btn-copy-log" class="btn btn-sm">Copy Log</button>
+          </div>
+          <pre id="packet-log" class="log-box"></pre>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

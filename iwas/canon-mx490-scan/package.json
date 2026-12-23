@@ -1,0 +1,25 @@
+{
+  "name": "canon-mx490-scan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone Wi-Fi scanner Isolated Web App for Canon PIXMA MX490 on ChromeOS (AssemblyScript WASM + Direct Sockets BJNP)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build:wasm": "asc wasm/assembly/index.ts --config wasm/asconfig.json --target release",
+    "build": "npm run build:wasm && node build.mjs",
+    "bundle": "npm run build && node scripts/bundle-iwa.mjs",
+    "package": "npm run bundle",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build:wasm && node --experimental-strip-types --test tests/unit.test.ts",
+    "cli": "node --experimental-strip-types scripts/mx490-scan-cli.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "assemblyscript": "^0.27.31",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "wbn": "^0.0.9",
+    "wbn-sign": "^0.2.3"
+  }
+}

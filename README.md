@@ -15,7 +15,9 @@ A collection of small, self-contained browser utilities, Chrome extensions, and 
 *Coming soon — packaged MV3 extensions released via prefixed tags (`<tool>-vX.Y.Z`).*
 
 ### Isolated Web Apps (`iwas/`)
-*Coming soon — packaged `.swbn` Isolated Web Apps (e.g. local network device utilities) released via prefixed tags (`<tool>-vX.Y.Z`).*
+| Tool | Description | Browser APIs | Release / Guide |
+| --- | --- | --- | --- |
+| [**Canon MX490 Wireless Scan**](iwas/canon-mx490-scan/) | Wireless flatbed & ADF scanning from a Canon PIXMA MX490 over Wi-Fi (BJNP port 8612) on ChromeOS | Direct Sockets (UDP/TCP), WebAssembly, IWA | [Releases](https://github.com/navjagpal/tools/releases) / [Install Guide](iwas/canon-mx490-scan/README.md) |
 
 ### Standalone Projects
 Larger tools with dedicated build pipelines live in their own repositories:

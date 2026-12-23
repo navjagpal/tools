@@ -1,0 +1,23 @@
+{
+  "targets": {
+    "debug": {
+      "outFile": "../build/mx490-scan.wasm",
+      "textFile": "../build/mx490-scan.wat",
+      "sourceMap": true,
+      "debug": true
+    },
+    "release": {
+      "outFile": "../build/mx490-scan.wasm",
+      "optimizeLevel": 3,
+      "shrinkLevel": 0,
+      "converge": false,
+      "noAssert": false
+    }
+  },
+  "options": {
+    "runtime": "stub",
+    "exportMemory": true,
+    "initialMemory": 32,
+    "maximumMemory": 2048
+  }
+}
