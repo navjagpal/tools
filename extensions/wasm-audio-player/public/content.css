@@ -1,0 +1,89 @@
+#stremio-wasm-banner {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 16, 26, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color: #f3f4f6;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+#stremio-wasm-banner.swp-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+#stremio-wasm-banner.swp-alert {
+  border-color: rgba(56, 232, 245, 0.9);
+  box-shadow: 0 0 0 2px rgba(56, 232, 245, 0.25), 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+#stremio-wasm-banner .swp-badge {
+  background: linear-gradient(135deg, #7b5bf5, #38e8f5);
+  color: #0b0d17;
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+#stremio-wasm-banner .swp-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+#stremio-wasm-banner .swp-title {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+#stremio-wasm-banner .swp-sub {
+  font-size: 11px;
+  color: #a5b4fc;
+}
+
+#stremio-wasm-banner .swp-open-btn {
+  background: #7b5bf5;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+#stremio-wasm-banner .swp-open-btn:hover {
+  background: #8e72ff;
+}
+
+#stremio-wasm-banner .swp-close-btn {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+#stremio-wasm-banner .swp-close-btn:hover {
+  color: #ffffff;
+}

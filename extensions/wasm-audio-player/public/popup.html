@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WASM Audio Player for Stremio Web</title>
+    <style>
+      body {
+        margin: 0;
+        width: 350px;
+        background: #0d0f1a;
+        color: #f3f4f6;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 13px;
+      }
+      .wrap {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .pill {
+        background: linear-gradient(135deg, #7b5bf5, #38e8f5);
+        color: #090b14;
+        font-weight: 800;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        padding: 3px 7px;
+        border-radius: 5px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .card {
+        background: #151829;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        padding: 11px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .status-title {
+        font-weight: 600;
+        font-size: 12.5px;
+        color: #e0e7ff;
+      }
+      .status-sub {
+        font-size: 11.5px;
+        color: #9ca3af;
+        word-break: break-all;
+      }
+      .btn {
+        border: none;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        width: 100%;
+      }
+      .btn-primary {
+        background: #7b5bf5;
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #8e72ff;
+      }
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.08);
+        color: #f3f4f6;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.15);
+      }
+      .toggle-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: pointer;
+      }
+      .field-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .toggle-label {
+        font-size: 12.5px;
+        font-weight: 500;
+      }
+      .toggle-hint {
+        font-size: 11px;
+        color: #9ca3af;
+        margin-top: 2px;
+      }
+      input[type='checkbox'] {
+        accent-color: #7b5bf5;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        cursor: pointer;
+      }
+      select,
+      textarea {
+        background: #0b0d17;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        color: #f3f4f6;
+        font-size: 12px;
+        font-family: inherit;
+      }
+      select {
+        padding: 5px 8px;
+      }
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 7px 8px;
+        resize: vertical;
+        min-height: 46px;
+      }
+      .url-form {
+        display: flex;
+        gap: 6px;
+      }
+      .url-form input {
+        flex: 1;
+        background: #0b0d17;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        padding: 7px 9px;
+        color: #f3f4f6;
+        font-size: 12px;
+      }
+      .url-form button {
+        width: auto;
+        white-space: nowrap;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .saved-hint {
+        font-size: 11px;
+        color: #38e8f5;
+      }
+      .footer-note {
+        font-size: 11px;
+        color: #6b7280;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <span class="pill">WASM</span>
+        <h1>WASM Audio Player</h1>
+      </div>
+
+      <!-- Active Stremio Tab Card -->
+      <div id="stremio-card" class="card hidden">
+        <div id="stremio-status-title" class="status-title">Stream detected on Stremio Web</div>
+        <div id="stremio-status-sub" class="status-sub"></div>
+        <button id="launch-stremio-btn" class="btn btn-primary" type="button">
+          Open Active Stream in WASM Player
+        </button>
+      </div>
+
+      <!-- Behavior & Audio Settings -->
+      <div class="card">
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-label">Auto-launch on silent/broken audio</div>
+            <div class="toggle-hint">Opens WASM Player automatically if Chrome can't decode AC-3 / DTS</div>
+          </div>
+          <input id="opt-auto-silent" type="checkbox" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-label">Always intercept Stremio streams</div>
+            <div class="toggle-hint">Open every direct HTTPS stream in WASM Player</div>
+          </div>
+          <input id="opt-auto-always" type="checkbox" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-label">Night Mode (Dialogue Boost)</div>
+            <div class="toggle-hint">Lifts quiet speech &amp; tames loud explosions on laptop speakers</div>
+          </div>
+          <input id="opt-night-mode" type="checkbox" />
+        </label>
+      </div>
+
+      <!-- Subtitles Settings -->
+      <div class="card">
+        <div class="field-row">
+          <label for="opt-sub-lang" class="toggle-label">Auto-select subtitles</label>
+          <select id="opt-sub-lang">
+            <option value="Off">Off (manual)</option>
+            <option value="English">English</option>
+            <option value="French">French</option>
+            <option value="Spanish">Spanish</option>
+            <option value="German">German</option>
+            <option value="Portuguese">Portuguese</option>
+            <option value="Italian">Italian</option>
+            <option value="Arabic">Arabic</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Punjabi">Punjabi</option>
+            <option value="Japanese">Japanese</option>
+            <option value="Korean">Korean</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="field-row" style="margin-bottom:4px">
+            <label for="opt-custom-addons" class="toggle-label">Extra subtitle addons (optional)</label>
+            <span id="addons-saved" class="saved-hint hidden">Saved</span>
+          </div>
+          <textarea
+            id="opt-custom-addons"
+            placeholder="One Stremio addon URL per line (e.g. SubDL / SubSource manifest.json)"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Direct URL Launcher -->
+      <div class="card">
+        <form id="popup-url-form" class="url-form">
+          <input id="popup-url-input" type="url" placeholder="Paste direct HTTPS video URL…" required />
+          <button class="btn btn-primary" type="submit">Play</button>
+        </form>
+        <button id="open-local-btn" class="btn btn-secondary" type="button">
+          Open Player / Local MKV File
+        </button>
+        <button id="open-offline-btn" class="btn btn-secondary" type="button">
+          Offline Library
+        </button>
+      </div>
+
+      <div class="footer-note">Local AC-3 • E-AC-3 • DTS • TrueHD • Embedded MKV Subs</div>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

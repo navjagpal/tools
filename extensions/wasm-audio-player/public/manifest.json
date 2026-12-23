@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "WASM Audio Player for Stremio Web",
+  "short_name": "WASM Player",
+  "version": "0.1.0",
+  "description": "Play MKV/MP4 streams with AC-3, E-AC-3, DTS, and TrueHD audio locally in Chrome via WebAssembly — built for Stremio Web & ChromeOS.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "WASM Audio Player for Stremio Web",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.stremio.com/*",
+        "https://app.strem.io/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": [
+    "storage",
+    "tabs",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  }
+}

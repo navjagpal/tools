@@ -12,7 +12,9 @@ A collection of small, self-contained browser utilities, Chrome extensions, and 
 | [**Canon IVY 2 Print**](apps/ivy2-print/) | Print 2" × 3" ZINK sticker photos directly to a Canon IVY 2 / Zoemini 2 mini photo printer | Web Serial (Bluetooth RFCOMM), Canvas, PWA | [Launch](https://navjagpal.github.io/tools/apps/ivy2-print/) |
 
 ### Chrome Extensions (`extensions/`)
-*Coming soon — packaged MV3 extensions released via prefixed tags (`<tool>-vX.Y.Z`).*
+| Tool | Description | Browser APIs | Release / Guide |
+| --- | --- | --- | --- |
+| [**WASM Audio Player for Stremio Web**](extensions/wasm-audio-player/) | Play MKV/MP4 direct HTTPS streams with AC-3, E-AC-3, DTS, and TrueHD audio locally in Chrome on Chromebooks — plus OpenSubtitles v3, embedded MKV subtitles, and OPFS Offline Library | WebAssembly, WebCodecs, Web Audio, OPFS, MV3 | [Releases](https://github.com/navjagpal/tools/releases) / [Install Guide](extensions/wasm-audio-player/README.md) |
 
 ### Isolated Web Apps (`iwas/`)
 | Tool | Description | Browser APIs | Release / Guide |

@@ -1,0 +1,28 @@
+{
+  "name": "wasm-audio-player",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local WebAssembly AC-3/E-AC-3/DTS/TrueHD media player Chrome Extension for Stremio Web (ChromeOS & desktop Chrome)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "package": "node build.mjs && node scripts/zip-dist.mjs",
+    "zip": "node build.mjs && node scripts/zip-dist.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/unit.test.ts",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "@mediabunny/ac3": "^1.0.0",
+    "@mediabunny/dts": "^1.66.5",
+    "@mediabunny/truehd": "^1.66.5",
+    "mediabunny": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.299",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.50.0",
+    "typescript": "^5.7.0"
+  }
+}
