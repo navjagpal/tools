@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f1115" />
+    <title>Canon IVY 2 Print — Web Studio</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <a class="back-link" href="../../" title="Back to all tools">← Tools</a>
+        <span class="brand-dot" id="statusDot" aria-hidden="true"></span>
+        <div>
+          <h1>Canon IVY 2 Print</h1>
+          <p class="subtitle">Canon IVY 2 / Zoemini 2 via Web Serial Bluetooth</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="pill" id="contextBadge">Checking browser...</span>
+        <button id="reconnectBtn" class="btn btn-secondary hidden" type="button">
+          Reconnect
+        </button>
+        <button id="connectBtn" class="btn btn-primary" type="button">
+          Connect Printer
+        </button>
+        <button id="disconnectBtn" class="btn btn-ghost hidden" type="button">
+          Disconnect
+        </button>
+      </div>
+    </header>
+
+    <div id="unsupportedBanner" class="banner banner-warn hidden">
+      <strong>Web Serial API is unavailable on this page.</strong>
+      <span id="unsupportedReason"></span>
+    </div>
+
+    <main class="layout">
+      <!-- LEFT: Photo Composer & Print -->
+      <section class="card composer-card">
+        <div class="card-header">
+          <h2>Photo (2" × 3" ZINK)</h2>
+          <div class="header-actions">
+            <label class="btn btn-secondary btn-sm file-label">
+              Choose Image
+              <input id="fileInput" type="file" accept="image/*" hidden />
+            </label>
+            <button id="rotateBtn" class="btn btn-ghost btn-sm" type="button" disabled>
+              Rotate 90°
+            </button>
+            <button id="resetCropBtn" class="btn btn-ghost btn-sm" type="button" disabled>
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div id="dropZone" class="stage-wrap" tabindex="0">
+          <canvas id="previewCanvas" width="480" height="720"></canvas>
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">🖼️</div>
+            <p class="empty-title">Drop a photo here, paste (Ctrl+V), or click Choose Image</p>
+            <p class="empty-hint">Drag on the preview to pan • 2:3 sticker ratio (1280×1920 → 640×1616)</p>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-group">
+            <label for="fitModeGroup">Framing</label>
+            <div class="segmented" id="fitModeGroup">
+              <button type="button" data-fit="cover" class="seg-btn active">Crop to Fill</button>
+              <button type="button" data-fit="contain" class="seg-btn">Fit with Border</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="borderColor">Border Color</label>
+            <div class="color-row">
+              <input id="borderColor" type="color" value="#ffffff" />
+              <button type="button" class="swatch" data-color="#ffffff" style="background:#ffffff" title="White"></button>
+              <button type="button" class="swatch" data-color="#000000" style="background:#000000" title="Black"></button>
+              <button type="button" class="swatch" data-color="#f5efe6" style="background:#f5efe6" title="Warm paper"></button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="zoomSlider">Zoom <span id="zoomValue">1.00×</span></label>
+            <input id="zoomSlider" type="range" min="1" max="3" step="0.02" value="1" disabled />
+          </div>
+
+          <div class="control-group">
+            <label for="qualitySlider">JPEG Quality <span id="qualityValue">90%</span></label>
+            <input id="qualitySlider" type="range" min="70" max="98" step="1" value="90" />
+          </div>
+        </div>
+
+        <div class="effects-bar">
+          <span class="effects-label">Canon Mini Effects:</span>
+          <label class="check"><input id="fxTone" type="checkbox" checked /> Tone</label>
+          <label class="check"><input id="fxSharpen" type="checkbox" checked /> Sharpen</label>
+          <label class="check"><input id="fxDither" type="checkbox" checked /> Dither</label>
+          <button id="downloadJpegBtn" class="btn btn-ghost btn-sm push-right" type="button" disabled>
+            Save Print JPEG
+          </button>
+        </div>
+
+        <div id="printProgressWrap" class="progress-wrap hidden">
+          <div class="progress-top">
+            <span id="printProgressLabel">Preparing...</span>
+            <span id="printProgressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="printProgressBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="print-actions">
+          <button id="printBtn" class="btn btn-primary btn-lg" type="button" disabled>
+            Print Photo
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT: Printer Status + Diagnostics -->
+      <aside class="sidebar">
+        <section class="card">
+          <div class="card-header">
+            <h2>Printer Status</h2>
+            <div class="header-actions">
+              <button id="refreshStatusBtn" class="btn btn-ghost btn-sm" type="button" disabled>
+                Refresh
+              </button>
+              <button id="rebootBtn" class="btn btn-danger-ghost btn-sm" type="button" disabled>
+                Reboot
+              </button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat-label">Battery</span>
+              <span class="stat-value" id="statBattery">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">State</span>
+              <span class="stat-value" id="statQueue">Disconnected</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Cover</span>
+              <span class="stat-value" id="statCover">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Paper</span>
+              <span class="stat-value" id="statPaper">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Firmware</span>
+              <span class="stat-value" id="statFirmware">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Total Prints</span>
+              <span class="stat-value" id="statPrints">—</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <label for="autoPowerOff">Auto Power Off</label>
+            <div class="setting-controls">
+              <select id="autoPowerOff" disabled>
+                <option value="3">3 minutes</option>
+                <option value="5">5 minutes</option>
+                <option value="10">10 minutes</option>
+              </select>
+              <button id="saveSettingBtn" class="btn btn-secondary btn-sm" type="button" disabled>
+                Apply
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Bluetooth RFCOMM Settings</h2>
+          </div>
+
+          <div class="diag-options">
+            <label class="check">
+              <input id="useSppUuid" type="checkbox" checked />
+              <span>Standard SPP UUID (<code>00001101-...</code>) — recommended</span>
+            </label>
+            <label class="check">
+              <input id="useCanonUuid" type="checkbox" />
+              <span>Apple iAP2 UUID (<code>...decacaff</code>)</span>
+            </label>
+            <label class="check">
+              <input id="keepAlive" type="checkbox" checked />
+              <span>Keep connection alive (status ping every 18s)</span>
+            </label>
+            <label class="check">
+              <input id="filterBtOnly" type="checkbox" />
+              <span>Filter picker to listed Bluetooth UUIDs only</span>
+            </label>
+            <div class="custom-uuid-row">
+              <label for="customUuid">Extra Service UUID (optional)</label>
+              <input
+                id="customUuid"
+                type="text"
+                placeholder="00001101-0000-1000-8000-00805f9b34fb"
+                spellcheck="false"
+              />
+            </div>
+          </div>
+
+          <p class="tip">
+            <strong>Tip:</strong> Pair the IVY 2 in OS Bluetooth settings first. If it was
+            previously paired to a phone and fails to connect, hold the IVY 2 pinhole
+            <strong>Reset</strong> button for 5 seconds, forget it, and re-pair.
+          </p>
+        </section>
+
+        <section class="card console-card">
+          <div class="card-header">
+            <h2>Protocol &amp; Hex Log</h2>
+            <div class="header-actions">
+              <button id="copyLogBtn" class="btn btn-ghost btn-sm" type="button">Copy</button>
+              <button id="clearLogBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+            </div>
+          </div>
+          <pre id="logOutput" class="log-output" aria-live="polite"></pre>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

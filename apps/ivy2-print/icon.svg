@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="42" fill="#171a21"/>
+  <rect x="38" y="24" width="116" height="144" rx="26" fill="#f4f5f7"/>
+  <rect x="64" y="144" width="64" height="7" rx="3.5" fill="#e53935"/>
+  <text x="96" y="102" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="38" fill="#8b95a5">ivy</text>
+</svg>

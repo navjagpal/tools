@@ -1,0 +1,57 @@
+name: Release Individual Tool
+
+on:
+  push:
+    tags:
+      - '*-v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Parse tool name and version from tag
+        id: meta
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          TOOL="${TAG%-v*}"
+          VERSION="${TAG#${TOOL}-}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "tool=${TOOL}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          if [ -d "extensions/${TOOL}" ]; then
+            echo "kind=extensions" >> "$GITHUB_OUTPUT"
+            echo "dir=extensions/${TOOL}" >> "$GITHUB_OUTPUT"
+          elif [ -d "iwas/${TOOL}" ]; then
+            echo "kind=iwas" >> "$GITHUB_OUTPUT"
+            echo "dir=iwas/${TOOL}" >> "$GITHUB_OUTPUT"
+          elif [ -d "apps/${TOOL}" ]; then
+            echo "kind=apps" >> "$GITHUB_OUTPUT"
+            echo "dir=apps/${TOOL}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not find tool '${TOOL}' under apps/, extensions/, or iwas/"
+            exit 1
+          fi
+
+      - name: Package tool archive
+        run: |
+          mkdir -p dist
+          ARCHIVE="dist/${{ steps.meta.outputs.tool }}-${{ steps.meta.outputs.version }}.zip"
+          (cd "${{ steps.meta.outputs.dir }}" && zip -r "../../../${ARCHIVE}" . -x "tests/*" ".DS_Store")
+          ls -lh "${ARCHIVE}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "${{ steps.meta.outputs.tool }} ${{ steps.meta.outputs.version }}"
+          generate_release_notes: true
+          files: |
+            dist/*.zip
+            ${{ steps.meta.outputs.dir }}/dist/*.swbn
+            ${{ steps.meta.outputs.dir }}/dist/*.zip
