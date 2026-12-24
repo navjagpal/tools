@@ -45,6 +45,13 @@ import {
 import { formatChannels, formatTime } from './shared/format';
 import { buildNextEpisodeInfo } from './shared/stremio-hash';
 import {
+  extractHostname,
+  hasAllHostsPermission,
+  hasOriginPermission,
+  requestAllHostsPermission,
+  requestOriginPermission,
+} from './shared/permissions';
+import {
   DEFAULT_SETTINGS,
   DEFAULT_SUBTITLE_STYLE,
   type ExtensionSettings,
@@ -79,6 +86,11 @@ const errorBoxEl = byId<HTMLDivElement>('error-box');
 const errorMsgEl = byId<HTMLDivElement>('error-message');
 const errorRetryStreamBtn = byId<HTMLButtonElement>('error-retry-stream');
 const errorRetryBtn = byId<HTMLButtonElement>('error-retry');
+
+const permissionBoxEl = byId<HTMLDivElement>('permission-box');
+const permissionMsgEl = byId<HTMLDivElement>('permission-message');
+const permGrantHostBtn = byId<HTMLButtonElement>('perm-grant-host-btn');
+const permGrantAllBtn = byId<HTMLButtonElement>('perm-grant-all-btn');
 
 const launcherEl = byId<HTMLDivElement>('launcher');
 const urlFormEl = byId<HTMLFormElement>('url-form');
@@ -160,6 +172,13 @@ let activeResumeKey: string | null = null;
 let lastProgressSavedAt = 0;
 let resumeToastTimer: number | null = null;
 let activeSaveAbort: AbortController | null = null;
+let pendingPermissionRequest: {
+  url: string;
+  title?: string;
+  startTime: number;
+  autoPlay: boolean;
+  videoId?: string;
+} | null = null;
 
 // Subtitle state
 let subtitleCues: SubtitleCue[] = [];
@@ -554,6 +573,7 @@ function populateAudioTracks(tracks: AudioTrackInfo[], activeIndex: number): voi
 }
 
 function showError(message: string): void {
+  permissionBoxEl.classList.add('hidden');
   errorMsgEl.textContent = message;
   errorBoxEl.classList.remove('hidden');
   errorRetryStreamBtn.classList.toggle('hidden', !activeUrl && !activeFile);
@@ -565,9 +585,39 @@ function clearError(): void {
   errorBoxEl.classList.add('hidden');
 }
 
+function showPermissionGate(
+  req: { url: string; title?: string; startTime: number; autoPlay: boolean; videoId?: string },
+  redirectFallback = false,
+): void {
+  pendingPermissionRequest = req;
+  clearError();
+  hideLauncher();
+  centerPlayEl.classList.add('hidden');
+  spinnerEl.classList.add('hidden');
+
+  const host = extractHostname(req.url);
+  if (redirectFallback) {
+    permissionMsgEl.textContent =
+      `This stream on ${host} redirected to another media CDN host without CORS headers. Grant "Allow All Stream Hosts" once so Chrome can follow cross-domain media redirects seamlessly.`;
+    permGrantHostBtn.classList.add('hidden');
+  } else {
+    permissionMsgEl.textContent =
+      `Chrome needs host permission to read HTTP Range chunks from ${host} for local WebAssembly audio decoding.`;
+    permGrantHostBtn.textContent = `Allow This Host (${host})`;
+    permGrantHostBtn.classList.remove('hidden');
+  }
+  permissionBoxEl.classList.remove('hidden');
+}
+
+function clearPermissionGate(): void {
+  permissionBoxEl.classList.add('hidden');
+  pendingPermissionRequest = null;
+}
+
 function showLauncher(): void {
   player.pause();
   clearError();
+  clearPermissionGate();
   hideResumeToast();
   centerPlayEl.classList.add('hidden');
   launcherEl.classList.remove('hidden');
@@ -990,6 +1040,7 @@ async function openUrlStream(
   videoId?: string,
 ): Promise<void> {
   clearError();
+  clearPermissionGate();
   hideLauncher();
   hideResumeToast();
 
@@ -1002,6 +1053,13 @@ async function openUrlStream(
 
   mediaTitleEl.textContent = activeTitle;
   document.title = `${activeTitle} — WASM Audio Player`;
+
+  // Check on-demand host permission before attempting cross-origin Range fetch
+  const hasOrigin = await hasOriginPermission(url);
+  if (!hasOrigin) {
+    showPermissionGate({ url, title, startTime, autoPlay, videoId }, false);
+    return;
+  }
 
   // Check saved resume position if Stremio didn't pass an explicit startTime
   let effectiveStart = startTime;
@@ -1038,6 +1096,13 @@ async function openUrlStream(
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    // If the URL redirected to another CDN origin without CORS headers and we only granted the initial host,
+    // prompt for all-hosts permission instead of showing a cryptic fetch error.
+    const looksLikeCorsFailure = /failed to fetch|cors|networkerror|load failed/i.test(msg);
+    if (looksLikeCorsFailure && !(await hasAllHostsPermission())) {
+      showPermissionGate({ url, title, startTime, autoPlay, videoId }, true);
+      return;
+    }
     showError(msg);
   }
 }
@@ -1633,6 +1698,24 @@ libraryModalEl.addEventListener('click', (e) => {
 
 openNewBtn.addEventListener('click', () => showLauncher());
 errorRetryBtn.addEventListener('click', () => showLauncher());
+
+permGrantHostBtn.addEventListener('click', async () => {
+  if (!pendingPermissionRequest) return;
+  const req = pendingPermissionRequest;
+  const granted = await requestOriginPermission(req.url);
+  if (granted) {
+    void openUrlStream(req.url, req.title, req.startTime, req.autoPlay, req.videoId);
+  }
+});
+
+permGrantAllBtn.addEventListener('click', async () => {
+  if (!pendingPermissionRequest) return;
+  const req = pendingPermissionRequest;
+  const granted = await requestAllHostsPermission();
+  if (granted) {
+    void openUrlStream(req.url, req.title, req.startTime, req.autoPlay, req.videoId);
+  }
+});
 errorRetryStreamBtn.addEventListener('click', () => {
   const resumeAt = player.getCurrentTime();
   if (activeUrl) {

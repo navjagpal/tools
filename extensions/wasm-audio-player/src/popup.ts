@@ -5,6 +5,11 @@ import {
   type StremioStatusResponse,
 } from './shared/types';
 import { normalizeAddonBaseUrl } from './engine/opensubtitles';
+import {
+  hasAllHostsPermission,
+  requestAllHostsPermission,
+  revokeAllHostsPermission,
+} from './shared/permissions';
 
 const stremioCard = document.getElementById('stremio-card') as HTMLDivElement;
 const stremioStatusTitle = document.getElementById('stremio-status-title') as HTMLDivElement;
@@ -14,6 +19,7 @@ const launchStremioBtn = document.getElementById('launch-stremio-btn') as HTMLBu
 const optAutoSilent = document.getElementById('opt-auto-silent') as HTMLInputElement;
 const optAutoAlways = document.getElementById('opt-auto-always') as HTMLInputElement;
 const optNightMode = document.getElementById('opt-night-mode') as HTMLInputElement;
+const optAllHosts = document.getElementById('opt-all-hosts') as HTMLInputElement;
 const optSubLang = document.getElementById('opt-sub-lang') as HTMLSelectElement;
 const optCustomAddons = document.getElementById('opt-custom-addons') as HTMLTextAreaElement;
 const addonsSavedEl = document.getElementById('addons-saved') as HTMLSpanElement;
@@ -46,6 +52,20 @@ optAutoAlways.addEventListener('change', () => {
 
 optNightMode.addEventListener('change', () => {
   void chrome.storage.sync.set({ nightMode: optNightMode.checked });
+});
+
+void hasAllHostsPermission().then((granted) => {
+  optAllHosts.checked = granted;
+});
+
+optAllHosts.addEventListener('change', async () => {
+  if (optAllHosts.checked) {
+    const granted = await requestAllHostsPermission();
+    optAllHosts.checked = granted;
+  } else {
+    await revokeAllHostsPermission();
+    optAllHosts.checked = await hasAllHostsPermission();
+  }
 });
 
 optSubLang.addEventListener('change', () => {

@@ -29,8 +29,9 @@ Note: This is an unofficial open-source companion player for direct HTTPS media 
 Decode unsupported audio codecs (AC-3, E-AC-3, DTS, TrueHD) and MKV/MP4 containers locally in Chrome via WebAssembly for user-initiated media streams from Stremio Web or local files.
 
 ## Permission Justifications (CWS Review Form)
-- **`host_permissions` (`https://*/*`, `http://*/*`):** Required so the local `chrome-extension://` player page can fetch user-selected HTTPS media files using HTTP Range requests across arbitrary media CDN domains without CORS failures, and fetch user-selected subtitle files from `opensubtitles-v3.strem.io` / `subs*.strem.io`. No data is collected or transmitted to any developer server.
-- **`storage`:** Saves user preferences locally (auto-launch toggles and player volume) via `chrome.storage.sync`.
+- **`host_permissions` (`https://opensubtitles-v3.strem.io/*`, `https://*.strem.io/*`):** Strictly scoped at install time to fetch user-selected subtitle listings and UTF-8 `.srt` subtitle files from Stremio's public OpenSubtitles v3 service.
+- **`optional_host_permissions` (`https://*/*`, `http://*/*`):** Not granted at install time. Requested only on explicit user click inside the local `player.html` tab (either for a single stream origin or optionally for all stream hosts when streams redirect across media CDN subdomains) so the player can read HTTP Range chunks locally for WebAssembly audio decoding without CORS failures. Users can revoke this permission anytime from the extension popup. No data is collected or transmitted to any developer server.
+- **`storage`:** Saves user preferences locally (auto-launch toggles, subtitle styling, Night Mode, player volume, resume positions, and Offline Library index) via `chrome.storage.sync` / `chrome.storage.local`.
 - **`tabs`:** Opens or reuses the extension's local `player.html` tab when the user launches a stream.
 - **`contextMenus`:** Adds a "Play in WASM Audio Player" right-click menu item for direct video links and media elements.
 - **Remote code:** None. All JavaScript and WebAssembly codec workers are statically bundled inside the extension package.

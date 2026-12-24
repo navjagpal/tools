@@ -56,6 +56,19 @@
           </div>
         </div>
 
+        <!-- On-Demand Host Permission Gate (minimal CWS permissions) -->
+        <div id="permission-box" class="permission-box hidden" role="dialog" aria-label="Stream Host Permission">
+          <div class="permission-title">Allow Stream Access</div>
+          <div id="permission-message" class="permission-message"></div>
+          <div class="permission-actions">
+            <button id="perm-grant-host-btn" class="btn btn-primary" type="button">Allow This Host</button>
+            <button id="perm-grant-all-btn" class="btn btn-secondary" type="button">Allow All Stream Hosts (Recommended for Redirects)</button>
+          </div>
+          <div class="permission-hint">
+            Requested on demand so the extension never needs blanket browsing access at install time. You can revoke this anytime from the toolbar popup.
+          </div>
+        </div>
+
         <!-- Empty / Launcher State (when opened without ?src=) -->
         <div id="launcher" class="launcher hidden">
           <div class="launcher-card">

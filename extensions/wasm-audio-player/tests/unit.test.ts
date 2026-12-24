@@ -11,6 +11,7 @@ import { cleanEmbeddedSubtitleText } from '../src/engine/mkv-subtitles.ts';
 import { buildResumeKey, isResumablePosition } from '../src/engine/resume.ts';
 import { buildNextEpisodeInfo, parseStremioHash } from '../src/shared/stremio-hash.ts';
 import { formatChannels, formatCodecLabel, formatTime } from '../src/shared/format.ts';
+import { extractHostname, originPatternFromUrl } from '../src/shared/permissions.ts';
 
 describe('subtitles parser & lookup', () => {
   it('parses SRT with BOM, CRLF, HTML tags, and ASS override tags', () => {
@@ -180,5 +181,13 @@ describe('display formatters', () => {
     assert.equal(formatCodecLabel('eac3'), 'E-AC-3');
     assert.equal(formatCodecLabel('avc'), 'H.264');
     assert.equal(formatCodecLabel(null), 'Unknown');
+  });
+
+  it('derives Chrome match-pattern origins for optional_host_permissions', () => {
+    assert.equal(originPatternFromUrl('https://cdn42.example.com:8443/a/b.mkv?x=1'), 'https://cdn42.example.com/*');
+    assert.equal(originPatternFromUrl('http://127.0.0.1:8080/movie.mkv'), 'http://127.0.0.1/*');
+    assert.equal(originPatternFromUrl('file:///C:/movie.mkv'), null);
+    assert.equal(originPatternFromUrl('not-a-url'), null);
+    assert.equal(extractHostname('https://sub.cdn.example.com/movie.mkv'), 'sub.cdn.example.com');
   });
 });

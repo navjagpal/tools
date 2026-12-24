@@ -277,19 +277,62 @@ async function main() {
 
   generateFixtures();
   const { server, port } = await startFixtureServer();
+  const userDataDirGate = fs.mkdtempSync(path.join(os.tmpdir(), 'stremio-wasm-gate-'));
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stremio-wasm-e2e-'));
+  const grantedDistDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stremio-wasm-granted-dist-'));
 
   console.log(`Browser: ${CHROME_OVERRIDE || 'Playwright Chrome for Testing'}`);
   console.log(`Fixture server: http://127.0.0.1:${port}`);
 
+  let gateContext;
   let context;
   try {
-    context = await chromium.launchPersistentContext(userDataDir, {
+    // ------------------------------------------------------------------
+    // TEST 0: Unmodified production dist/ — verify optional_host_permissions gate
+    // ------------------------------------------------------------------
+    console.log('\n[Test 0] Unmodified production manifest — optional host permission gate...');
+    gateContext = await chromium.launchPersistentContext(userDataDirGate, {
       ...(CHROME_OVERRIDE ? { executablePath: CHROME_OVERRIDE } : { channel: 'chromium' }),
       headless: true,
       args: [
         `--disable-extensions-except=${distDir}`,
         `--load-extension=${distDir}`,
+        '--autoplay-policy=no-user-gesture-required',
+        '--no-sandbox',
+      ],
+    });
+    let [gateSw] = gateContext.serviceWorkers();
+    if (!gateSw) {
+      gateSw = await gateContext.waitForEvent('serviceworker', { timeout: 10000 });
+    }
+    const gateExtId = new URL(gateSw.url()).hostname;
+    const gatePage = await gateContext.newPage();
+    const eac3Url = `http://127.0.0.1:${port}/redirect/test-eac3-51.mkv`;
+    await gatePage.goto(`chrome-extension://${gateExtId}/player.html?src=${encodeURIComponent(eac3Url)}&title=Test+DDP+5.1`);
+    await gatePage.waitForSelector('#permission-box:not(.hidden)', { timeout: 8000 });
+    const hostBtnText = (await gatePage.locator('#perm-grant-host-btn').textContent())?.trim();
+    assert(hostBtnText?.includes('127.0.0.1'), `Expected host button to mention 127.0.0.1, got "${hostBtnText}"`);
+    await gatePage.goto(`chrome-extension://${gateExtId}/popup.html`);
+    await gatePage.waitForSelector('#opt-all-hosts');
+    const allHostsInitial = await gatePage.locator('#opt-all-hosts').isChecked();
+    assert(allHostsInitial === false, 'Expected #opt-all-hosts to be unchecked at install time');
+    await gateContext.close();
+    gateContext = null;
+    console.log(`  PASS: Permission gate displayed ("${hostBtnText}") and popup #opt-all-hosts starts unchecked`);
+
+    // Create a temp copy of dist/ with http://127.0.0.1/* granted (simulating user clicking Allow in Chrome's native dialog)
+    fs.cpSync(distDir, grantedDistDir, { recursive: true });
+    const manifestPath = path.join(grantedDistDir, 'manifest.json');
+    const manifestJson = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifestJson.host_permissions = [...(manifestJson.host_permissions || []), 'http://127.0.0.1/*'];
+    fs.writeFileSync(manifestPath, JSON.stringify(manifestJson, null, 2));
+
+    context = await chromium.launchPersistentContext(userDataDir, {
+      ...(CHROME_OVERRIDE ? { executablePath: CHROME_OVERRIDE } : { channel: 'chromium' }),
+      headless: true,
+      args: [
+        `--disable-extensions-except=${grantedDistDir}`,
+        `--load-extension=${grantedDistDir}`,
         '--autoplay-policy=no-user-gesture-required',
         '--no-sandbox',
       ],
@@ -301,7 +344,7 @@ async function main() {
       sw = await context.waitForEvent('serviceworker', { timeout: 10000 });
     }
     const extId = new URL(sw.url()).hostname;
-    console.log(`Loaded MV3 Extension ID: ${extId}`);
+    console.log(`Loaded MV3 Extension ID (post-grant playback suite): ${extId}`);
 
     const baseExtUrl = `chrome-extension://${extId}`;
     const page = await context.newPage();
@@ -315,7 +358,6 @@ async function main() {
     // TEST 1: E-AC-3 5.1 MKV over 302 redirect + NO CORS headers + Seek
     // ------------------------------------------------------------------
     console.log('\n[Test 1] E-AC-3 5.1 MKV (CORS-less 302 redirect + HTTP Range + Seeking)...');
-    const eac3Url = `http://127.0.0.1:${port}/redirect/test-eac3-51.mkv`;
     await page.goto(`${baseExtUrl}/player.html?src=${encodeURIComponent(eac3Url)}&title=Test+DDP+5.1`);
     const snap1 = await waitForPlayback(page);
 
@@ -630,11 +672,14 @@ async function main() {
     console.log(`  PASS: Compact 720p re-encode succeeded (${snap11.info.format}, ${snap11.info.audioTracks[0].codec} 2.0, RMS=${snap11.telemetry.audioPeakRms.toFixed(3)}) and Delete verified`);
 
     assert(consoleErrors.length === 0, `Unexpected browser errors:\n${consoleErrors.join('\n')}`);
-    console.log('\nALL 11 REAL-CHROME E2E TESTS PASSED WITH ZERO ERRORS!');
+    console.log('\nALL 12 REAL-CHROME E2E TESTS (0–11) PASSED WITH ZERO ERRORS!');
   } finally {
+    if (gateContext) await gateContext.close();
     if (context) await context.close();
     server.close();
+    fs.rmSync(userDataDirGate, { recursive: true, force: true });
     fs.rmSync(userDataDir, { recursive: true, force: true });
+    fs.rmSync(grantedDistDir, { recursive: true, force: true });
   }
 }
 

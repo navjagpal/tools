@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "WASM Audio Player for Stremio Web",
   "short_name": "WASM Player",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Play MKV/MP4 streams with AC-3, E-AC-3, DTS, and TrueHD audio locally in Chrome via WebAssembly — built for Stremio Web & ChromeOS.",
   "icons": {
     "16": "icons/icon16.png",
@@ -39,6 +39,10 @@
     "contextMenus"
   ],
   "host_permissions": [
+    "https://opensubtitles-v3.strem.io/*",
+    "https://*.strem.io/*"
+  ],
+  "optional_host_permissions": [
     "https://*/*",
     "http://*/*"
   ],

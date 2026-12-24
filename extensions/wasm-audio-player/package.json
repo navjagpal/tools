@@ -1,6 +1,6 @@
 {
   "name": "wasm-audio-player",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Local WebAssembly AC-3/E-AC-3/DTS/TrueHD media player Chrome Extension for Stremio Web (ChromeOS & desktop Chrome)",
   "type": "module",
